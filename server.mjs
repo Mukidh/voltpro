@@ -33,17 +33,21 @@ const BLOCKED_NAMES = new Set([
   ".env",
   ".env.example",
   ".gitignore",
+  "_config.yml",
+  "SECURITY_AUDIT.md",
 ]);
-const BLOCKED_DIRS = new Set(["lib", "api", "node_modules", ".git", ".vercel", ".vscode"]);
+const BLOCKED_DIRS = new Set(["lib", "api", "test", "node_modules", ".git", ".vercel", ".vscode"]);
+const CSP =
+  "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; " +
+  "script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+  "font-src https://fonts.gstatic.com; img-src 'self' https://images.unsplash.com data:; " +
+  "connect-src 'self' https://voltpro-ivory.vercel.app";
 const STATIC_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-  "Content-Security-Policy":
-    "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; " +
-    "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-    "font-src https://fonts.gstatic.com; img-src 'self' https://images.unsplash.com data:; connect-src 'self'",
+  "Content-Security-Policy": CSP,
 };
 
 function safeFile(urlPath) {
@@ -74,6 +78,10 @@ function send(res, status, headers, body) {
   res.end(body);
 }
 
+function methodOf(req) {
+  return String(req.method || "GET").toUpperCase();
+}
+
 const server = createServer(async (req, res) => {
   const host = String(req.headers.host || "127.0.0.1:4173");
   const url = new URL(req.url || "/", `http://${host}`);
@@ -82,21 +90,24 @@ const server = createServer(async (req, res) => {
     const extra = corsHeaders(req.headers.origin || "");
     Object.entries(extra).forEach(([key, value]) => res.setHeader(key, value));
 
+    const method = methodOf(req);
     let raw = "";
-    try {
-      raw = await readLimitedBody(req);
-    } catch (error) {
-      if (error?.code === "PAYLOAD_TOO_LARGE") {
-        send(res, 413, { "Content-Type": "application/json; charset=utf-8" }, JSON.stringify({ error: "A kérés túl nagy." }));
-        req.destroy();
+    if (method === "POST") {
+      try {
+        raw = await readLimitedBody(req);
+      } catch (error) {
+        if (error?.code === "PAYLOAD_TOO_LARGE") {
+          send(res, 413, { "Content-Type": "application/json; charset=utf-8" }, JSON.stringify({ error: "A kérés túl nagy." }));
+          req.destroy();
+          return;
+        }
+        send(res, 400, { "Content-Type": "application/json; charset=utf-8" }, JSON.stringify({ error: "Érvénytelen kérés." }));
         return;
       }
-      send(res, 400, { "Content-Type": "application/json; charset=utf-8" }, JSON.stringify({ error: "Érvénytelen kérés." }));
-      return;
     }
 
     const result = await handleContactRequest({
-      method: req.method,
+      method,
       body: raw,
       headers: req.headers,
       ip: req.socket.remoteAddress,

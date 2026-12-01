@@ -1,6 +1,14 @@
 (() => {
   "use strict";
 
+  try {
+    if (window.top !== window.self) {
+      window.top.location.replace(window.self.location.href);
+    }
+  } catch {
+    // Cross-origin frame: HTTP X-Frame-Options / CSP handle this where available.
+  }
+
   const header = document.querySelector("[data-header]");
   const toggle = document.querySelector("[data-nav-toggle]");
   const nav = document.querySelector("[data-nav]");
@@ -211,14 +219,37 @@
       subject: fields.targy.value.trim(),
       message: fields.uzenet.value.trim(),
       website: form.querySelector("#website")?.value || "",
-      formStarted: startedEl?.value || "",
+      gdpr: true,
     };
 
     try {
+      const tokenStarted = Date.now();
+      const tokenResponse = await fetch(contactUrl, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        credentials: "omit",
+        cache: "no-store",
+      });
+      let tokenData = {};
+      try {
+        tokenData = await tokenResponse.json();
+      } catch {
+        tokenData = {};
+      }
+      if (!tokenResponse.ok || typeof tokenData.token !== "string" || !tokenData.token) {
+        throw new Error(tokenData.error || "A küldés nem sikerült. Próbálja meg később, vagy hívjon minket.");
+      }
+      const waitMs = 1600 - (Date.now() - tokenStarted);
+      if (waitMs > 0) {
+        await new Promise((resolve) => window.setTimeout(resolve, waitMs));
+      }
+
       const response = await fetch(contactUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(payload),
+        credentials: "omit",
+        cache: "no-store",
+        body: JSON.stringify({ ...payload, token: tokenData.token }),
       });
 
       let data = {};

@@ -1,0 +1,10 @@
+exclude:
+  - lib
+  - api
+  - server.mjs
+  - package.json
+  - vercel.json
+  - .env.example
+  - test
+  - SECURITY_AUDIT.md
+  - node_modules
