@@ -3,4 +3,5 @@
 .env.*
 !.env.example
 .vercel
+.vercel-static/
 node_modules/

@@ -1,4 +1,8 @@
 {
+  "framework": null,
+  "installCommand": null,
+  "buildCommand": "mkdir -p .vercel-static && cp index.html styles.css script.js config.js favicon.svg robots.txt sitemap.xml .vercel-static/",
+  "outputDirectory": ".vercel-static",
   "headers": [
     {
       "source": "/(.*)",
