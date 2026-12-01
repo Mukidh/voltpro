@@ -167,3 +167,20 @@ Static Hungarian electrician site plus a Vercel contact API (Resend). No npm run
 - invalid / missing / too-fresh / expired token → 400
 - HTML in name does not throw
 - `VERCEL=1` rejects localhost Origin
+
+---
+
+## Production deploy (2026-12-01, 17:43 Europe/Budapest)
+
+Verified live after `24126f7` (static output directory so Vercel `/` is not 404).
+
+| Host | Check | Result |
+| --- | --- | --- |
+| https://voltpro-ivory.vercel.app/ | HTML 200, `X-Frame-Options: DENY`, tightened CSP | Pass |
+| https://voltpro-ivory.vercel.app/api/contact | GET 200 `{token}` | Pass |
+| https://voltpro-ivory.vercel.app/api/contact | POST without Origin → 403 | Pass |
+| https://voltpro-ivory.vercel.app/lib/contact.mjs | 404 | Pass |
+| https://mukidh.github.io/voltpro/ | HTML 200, CSP meta, canonical → Vercel | Pass |
+| https://mukidh.github.io/voltpro/lib/contact.mjs | 404 (Jekyll exclude) | Pass |
+
+Operational remaining: set `CONTACT_TOKEN_SECRET` on Vercel; optional Upstash for a shared rate limit. GitHub Pages still cannot send HTTP `X-Frame-Options` (Vercel can).
